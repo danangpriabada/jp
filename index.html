@@ -1,197 +1,212 @@
-<!-- Bismillah -->
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore kanji structure, components, and related characters.">
+  <meta name="theme-color" content="#f3f6fb">
   <title>Uchiwake Kanji</title>
-	<link rel="shortcut icon" type="image/jpg" href="../jp/html/local-resources/images/favicon/favicon.png"/>
-	<meta charset="utf-8">
-  	<meta name="viewport" content="width=device-width, initial-scale=1">
-  	<meta name="description" content="Breakdown Kanji">
-	<meta name="keywords" content="Breakdown Kanji, Kanji Information, Kanji Details, Kanji Structure">
-	<meta property="og:type" content="website">
-	<meta property="og:url" content="https://uchiwakekanji.github.io/jp/">
-	<link rel="stylesheet" href="../jp/html/css/custom.css" type="text/css">
-	<link rel="stylesheet" href="../jp/html/css/kjwk.css" type="text/css">
-  	<link rel="stylesheet" href="../jp/html/local-resources/maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css" type="text/css">
-	<link rel="stylesheet" href="../jp/html/local-resources/cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css" type="text/css">
-  	<script src="../jp/html/local-resources/ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-  	<script src="../jp/html/local-resources/maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
-  	<script src="../jp/html/local-resources/gitcdn.github.io/bootstrap-toggle/2.2.2/js/bootstrap-toggle.min.js"></script>
-	<script src="../jp/html/local-resources/cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
-	<script src="../jp/html/local-resources/unpkg.com/wanakana/5.1.0/wanakana.min.js"></script>
+  <link rel="icon" type="image/png" href="../jp/html/local-resources/images/favicon/favicon.png">
+  <link rel="stylesheet" href="../jp/html/local-resources/maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../jp/html/local-resources/cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css">
+  <link rel="stylesheet" href="../jp/html/css/kjwk.css">
+  <script defer src="../jp/html/local-resources/ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+  <script defer src="../jp/html/local-resources/maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+  <script defer src="../jp/html/local-resources/cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.js"></script>
+  <script defer src="../jp/html/local-resources/unpkg.com/wanakana/5.1.0/wanakana.min.js"></script>
 </head>
+<body class="kanji-app">
+  <script defer src="../jp/html/local-resources/cdn.rawgit.com/danang.priabada/kanji-dict2.js"></script>
+  <script defer src="../jp/html/js/kjwk-unihan.js"></script>
+  <script defer src="../jp/html/js/kjwk-composition.js"></script>
+  <script defer src="../jp/html/js/kjwk-radical-defs.js"></script>
+  <script defer src="../jp/html/js/kjwk-ijidoukun.js"></script>
+  <script defer src="../jp/html/js/kjwk-related.js"></script>
+  <script defer src="../jp/html/js/kjwk-altforms.js"></script>
+  <script defer src="../jp/html/js/kjwk-patch.js"></script>
+  <script defer src="../jp/html/js/kjwk-cjk-strokes.js"></script>
+  <script defer src="../jp/html/js/common.js"></script>
 
-<body>
-	<!-- No standard header for this page -->
-    <script src="../jp/html/local-resources/cdn.rawgit.com/danang.priabada/kanji-dict2.js"></script>
-    <script src="../jp/html/js/kjwk-composition.js"></script>
-    <script src="../jp/html/js/kjwk-radical-defs.js"></script>
-    <script src="../jp/html/js/kjwk-ijidoukun.js"></script>
-    <script src="../jp/html/js/kjwk-related.js"></script>
-    <script src="../jp/html/js/kjwk-altforms.js"></script>
-    <script src="../jp/html/js/kjwk-patch.js"></script>
-    <script src="../jp/html/js/kjwk-cjk-strokes.js"></script>
-    <script src="../jp/html/js/common.js"></script>
-	
-<!-- Main Container -->
-<div class="container-fluid">
-	<div class="row">
+  <div class="app-shell">
+    <header class="app-header">
+      <a class="brand" href="../jp/" aria-label="Uchiwake Kanji home">
+        <span class="brand-mark" aria-hidden="true">漢</span>
+        <span class="brand-copy"><strong>Uchiwake</strong><small>Kanji explorer</small></span>
+      </a>
+      <form class="search-form" onsubmit="lookup(); return false;" role="search">
+        <label class="sr-only" for="lookup_kanji">Search kanji</label>
+        <span class="search-icon glyphicon glyphicon-search" aria-hidden="true"></span>
+        <input id="lookup_kanji" type="text" onfocus="this.select();" autocomplete="off" placeholder="Kanji, reading, or meaning…" aria-label="Search by kanji, Japanese reading, romaji, or meaning" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="search-suggestions" aria-expanded="false">
+        <button class="search-submit" type="submit">Search</button>
+        <button id="suggest-group" class="random-button" type="button" onclick="chooseRandom();">Random</button>
+        <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="Kanji suggestions" hidden></div>
+      </form>
+      <button id="theme-toggle" class="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+        <span class="glyphicon glyphicon-adjust" aria-hidden="true"></span><span id="theme-toggle-label">Dark</span>
+      </button>
+      <button id="help-group" class="help-button" type="button" data-toggle="modal" data-target="#help-modal" aria-label="About and legend">
+        <span class="glyphicon glyphicon-question-sign" aria-hidden="true"></span><span class="help-label">Help</span>
+      </button>
+      <button id="radical-group" class="radical-button" type="button" data-toggle="modal" data-target="#radical-modal" aria-label="Browse all kanji radicals">
+        <span class="glyphicon glyphicon-th" aria-hidden="true"></span><span>Radicals</span>
+      </button>
+    </header>
 
-		<div class="col-md-3 col-lg-3 col-xl-3 search-bar">
-			<div class="input-group">
-				<input id="lookup_kanji" type="text" class="form-control" onfocus="this.select();" aria-label="Search" placeholder="Search Kanji">
-				<span class="input-group-btn">
-				  <button class="btn btn-default" type="button" onclick="lookup();" aria-label="Search">
-					<span class="glyphicon glyphicon-search" aria-hidden="true"></span>
-				  </button>
-				  <button id="suggest-group" type="button" class="btn btn-primary" onclick="chooseRandom();">Random</button>
-				</span>
-			  </div>
-			</div>
+    <main class="workspace">
+      <section id="left-part" class="graph-panel" aria-label="Kanji relationship graph">
+        <div class="panel-heading graph-heading">
+          <div><span class="eyebrow">EXPLORE</span><h1>Kanji map</h1></div>
+          <p>Click a character for details · double-click to focus</p>
+          <div class="graph-controls" role="group" aria-label="Kanji map controls">
+            <button type="button" aria-label="Zoom out" title="Zoom out" onclick="zoomGraph(0.8)">−</button>
+            <button type="button" aria-label="Zoom in" title="Zoom in" onclick="zoomGraph(1.25)">+</button>
+            <button type="button" class="fit-control" aria-label="Fit map to panel" title="Fit map to panel" onclick="fitGraph()">Fit</button>
+            <details class="graph-filter">
+              <summary aria-label="Filter relationships" title="Filter relationships">Filter</summary>
+              <div class="filter-options" role="group" aria-label="Relationship types">
+                <label><input type="checkbox" data-map-filter="structure" checked onchange="applyGraphFilters()"> Components</label>
+                <label><input type="checkbox" data-map-filter="shared" checked onchange="applyGraphFilters()"> Shared kun’yomi and meaning</label>
+                <label><input type="checkbox" data-map-filter="related" checked onchange="applyGraphFilters()"> Curated related kanji</label>
+                <label><input type="checkbox" data-map-filter="radical" checked onchange="applyGraphFilters()"> Radical forms</label>
+                <label><input type="checkbox" data-map-filter="variant" checked onchange="applyGraphFilters()"> Unicode variants</label>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div id="visgraph" class="maincanvas"></div>
+        <div class="map-legend" aria-label="Kanji map color legend">
+          <span class="legend-key"><i class="legend-dot legend-main"></i>Main or component</span>
+          <span class="legend-key"><i class="legend-dot legend-parent"></i>Contains main</span>
+          <span class="legend-key"><i class="legend-dot legend-radical"></i>Radical form</span>
+          <span class="legend-key"><i class="legend-dot legend-reading"></i>Shared on’yomi</span>
+          <span class="legend-key"><i class="legend-dot legend-related"></i>Kun’yomi / related / variants</span>
+          <span class="legend-key"><i class="legend-dot legend-missing"></i>Missing entry</span>
+        </div>
+      </section>
 
-			<div class="col-md-3 col-lg-3 col-xl-3 additional-info">
-				<div>
-					<button id="help-group"  type="button"class="btn btn-primary" data-toggle="modal" data-target="#help-modal"><i class="glyphicon glyphicon-question-sign"></i></button>																
-				</div>
-			</div>
-
-			<!-- Modal Popup parade of divs for help/info overlay -->
-			<div id="help-modal" class="modal fade" role="dialog">
-				<div class="modal-dialog">
-					<div class="modal-content">
-					<div class="modal-header">
-						<button type="button" class="close" data-dismiss="modal">&times;</button>
-						<h4 class="modal-title">About 漢字内訳 (Kanji Breakdown)</h4>
-					</div>
-					<div class="modal-body">
-						<p><b>Click</b> on any kanji to display dictionary information; <b>double-click</b> to set that kanji as the focal point.</p>
-						<p>I developed this tool to comprehensively explore all aspects of kanji, going beyond mere radicals, in order to uncover connections among different characters. For instance, 風 and 嵐 have distinct radicals, yet they share 9 strokes: a different kanji (覧) with the same kunyomi (らん) as the aforementioned ones.</p>
-						<p>A component could convey phonetic resonance or semantic significance, or it might be a result of historical transformations and simplifications. This tool strictly examines visual associations, sidestepping intricate deductions that could lead to inaccuracies. It does call attention to:</p>
-						<ul>
-						<li>Shared kunyomi or matching onyomi + meaning</li>
-						<li>Variant forms of radicals</li>
-						</ul>
-						<p>At least two similar sites are worth checking out, these site will gave you more complex result:</p>
-						<ul>
-						<li><a href="http://suiren.io/" target="_blank">Suiren</a> (hop between compounds) &mdash; presently unavailable</li>
-						<li><a href="https://thekanjimap.com/index.html" target="_blank">The Kanji Map</a> (similar to this tool, and was there first)</li>
-						</ul>
-						<div style="margin-bottom: 5%;"><h2 >Legend</h2></div>
-						<div id="legend">
-							<p class="kanji-main">Main Kanji</p>
-							<p class="kanji-other">Part of Main</p>
-							<p class="kanji-partof">Contains Main</p>
-							<p class="kanji-radical">Radical of Main</p>
-							<p class="kanji-shared-onyomi">Shared 音読み with Main</p>
-							<p class="kanji-ijidoukun">Shared 訓読み and meaning with Main</p>
-							<p class="kanji-no-dict">No dictionary info</p>
-						</div>
-					</div>
-					<div class="modal-footer">
-						<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-					</div>
-				</div> <!-- /modal-content -->
-				</div> <!-- /modal-dialog -->
-			</div> <!-- /myModal -->
-
-			<!-- Modal for kanji not found -->
-			<div id="modal-notfound" class="modal fade" role="dialog" tabindex="-1">
-			  <div class="modal-dialog" role="document">
-				<div class="modal-content">
-				  <div class="modal-header">
-					<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-					<h4 class="modal-title" id="myModalLabel">申し訳ありません, no kanji found</h4>
-				  </div>
-				  <div class="modal-body">
-				  The search term "<span id='notfound-string'>placeholder</span>" does not have any kanji this tool knows about. It does know all the jouyou kanji and a few more &mdash; about 2,500 total. Try the <b>"Random"</b> button to see an example.
-				  </div>
-				  <div class="modal-footer">
-					<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-				  </div>
-				</div> <!-- /modal-content -->
-			  </div> <!-- /modal-dialog -->
-			</div> <!-- /modal-notfound -->
-		</div>
-		</div>
-
-		<div id="left-part" class="col-md-9 col-lg-9 col-xl-9">
-			<div style="position:relative">
-				<div id="visgraph" class="maincanvas canvas-size"></div>
-			</div>
-		</div>
-
-		<div id="right-part" class="col-md-3 col-lg-3 col-xl-3 right-side-scroll">
-			<div class="row">
-				<hr style="margin-left: 5%; margin-right: 5%; display: block; border-style: solid; border-width: 1px; color: rgb(218, 220, 221);">
-				<h4 id="kanji-info-label"><small>KANJI INFORMATION</small></h4>
-
-				<div class="form-group furigana-toggle-position">
-					<div class="checkbox checbox-switch switch-primary">
-						<label>
-							<input id="furigana" type="checkbox" onchange="toggleSnackbar()"/>
-							<span></span>
-							Romaji
-						</label>
-					</div>
-				</div>
-				<div id="snackbar"></div>
-
-				<hr style="margin-left: 5%; margin-right: 5%; display: block; border-style: solid; border-width: 1px; color: rgb(218, 220, 221);">
-
-				<h1 id="kanji777"></h1>
-
-				<div id="link-refereces">
-					<h5><span class="glyphicon glyphicon-link"></span> Click the link below for more details</h5>
-					<h4>
-						<span class="label label-success"><a id="jisho-link" target="_blank" href="#" class="colored-link">Jisho</a></span>
-						<span class="label label-warning"><a id="jitenon-link" target="_blank" href="#" class="colored-link">Jitenon</a></span>
-						<span class="label label-default"><a id="wiktionary-link" target="_blank" href="#" class="colored-link">Wiktionary</a></span>
-						<span class="label label-primary"><a id="niaia-link" target="_blank" href="#" class="colored-link">Niaia</a></span>
-					</h4>
-				</div>
-				<br>
-
-				<div id="right-part-bottom">
-					<table class="table">
-						<tr>
-							<th>音読み</th>
-							<td id="onyomi" style="width: 100%"></td>
-						</tr>						
-						<tr>
-							<th>訓読み</th>
-							<td id="kunyomi" style="width: 100%"></td>
-						</tr>
-						<tr>
-							<th>常用</th>
-							<td id="isjouyou" style="width: 100%"></td>
-						</tr>
-						<tr>
-							<th>意味</th>
-							<td id="meanings" style="width: 100%"></td>
-						</tr>
-						<tr>
-							<th>関係</th>
-							<td id="relation" style="width: 100%"></td>
-						</tr>
-						<tr>
-							<ruby><th>探索した</th></ruby>
-							<td id="looked_up" style="width:100%"></td>
-						</tr>
-						<div id="row-data" class="row">
-							<table class="table right-side-sub-scroll">
-								<th style="word-break: keep-all">最近</th>
-								<td style="width:100%; height: auto;" id="recent"></td>
-								</tr>
-							</table>
-						</div>
-					</table>
-				</div>
-			</div>
-		</div>
-	
+      <aside id="right-part" class="details-panel" aria-label="Kanji information">
+        <div class="panel-heading details-heading">
+          <div><span class="eyebrow">REFERENCE</span><h2 id="kanji-info-label">Kanji information</h2></div>
+          <label class="romaji-toggle" for="furigana">
+            <input id="furigana" type="checkbox" onchange="setRomajiMode()">
+            <span class="toggle-track" aria-hidden="true"></span><span>Romaji</span>
+          </label>
+        </div>
+        <div class="kanji-hero"><h3 id="kanji777" aria-live="polite"></h3></div>
+        <div id="link-refereces" class="dictionary-links">
+          <span class="section-label">Open dictionary</span>
+          <div class="link-list">
+            <a id="jisho-link" target="_blank" rel="noopener noreferrer" href="#">Jisho <span aria-hidden="true">↗</span></a>
+            <a id="jitenon-link" target="_blank" rel="noopener noreferrer" href="#">Jitenon <span aria-hidden="true">↗</span></a>
+            <a id="wiktionary-link" target="_blank" rel="noopener noreferrer" href="#">Wiktionary <span aria-hidden="true">↗</span></a>
+            <a id="niaia-link" target="_blank" rel="noopener noreferrer" href="#">Niaia <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div id="right-part-bottom" class="info-section">
+          <table class="info-table">
+            <tbody>
+              <tr><th scope="row">On’yomi</th><td id="onyomi"></td></tr>
+              <tr><th scope="row">Kun’yomi</th><td id="kunyomi"></td></tr>
+              <tr><th scope="row">Radical</th><td id="radical"></td></tr>
+              <tr><th scope="row">Stroke count</th><td id="stroke-count"></td></tr>
+              <tr><th scope="row">Jōyō</th><td id="isjouyou"></td></tr>
+              <tr><th scope="row">Meaning</th><td id="meanings"></td></tr>
+              <tr><th scope="row">Relation</th><td id="relation"></td></tr>
+              <tr><th scope="row">Looked up</th><td id="looked_up"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <details class="source-section">
+          <summary class="section-label">Data sources</summary>
+          <dl class="source-list">
+            <div><dt>Readings</dt><dd id="source-readings"></dd></div>
+            <div><dt>Meaning</dt><dd id="source-meanings"></dd></div>
+            <div><dt>Radical</dt><dd id="source-radical"></dd></div>
+            <div><dt>Stroke count</dt><dd id="source-strokes"></dd></div>
+            <div><dt>Jōyō status</dt><dd id="source-jouyou"></dd></div>
+            <div><dt>Composition</dt><dd id="source-composition"></dd></div>
+          </dl>
+        </details>
+        <section class="recent-section" aria-labelledby="recent-label">
+          <div class="recent-heading">
+            <span id="recent-label" class="section-label">Recent kanji</span>
+            <button class="recent-clear" type="button" onclick="clearRecentKanji()" aria-label="Clear recent kanji" title="Clear recent kanji">Clear</button>
+          </div>
+          <div id="recent" class="recent-list" aria-label="Recently viewed kanji"></div>
+        </section>
+      </aside>
+    </main>
   </div>
+
+  <div id="help-modal" class="modal fade" role="dialog" aria-labelledby="help-title">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button><h2 class="modal-title" id="help-title">About Uchiwake Kanji</h2></div>
+      <div class="modal-body">
+        <p><strong>Click</strong> a kanji to see dictionary information. <strong>Double-click</strong> to make it the focus of the map.</p>
+        <p>This tool explores visual associations between kanji, including shared readings, related meanings, and variant radical forms.</p>
+        <p>Unicode variant links include Japanese new/old forms, traditional and simplified forms, semantic variants, and Unicode variant forms.</p>
+        <p>Radical assignments use Unicode Unihan <code>kRSUnicode</code>. Purple component links show recorded decomposition; green nodes show forms of the main kanji’s radical.</p>
+        <p>Unicode 18.0 Unihan data adds broad CJK coverage for readings, meanings, radicals, and stroke counts. A visual map appears when component data is available.</p>
+        <p class="related-links">Reference data: <a href="https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip" target="_blank" rel="noopener noreferrer">Unicode Unihan 18.0</a>.</p>
+        <h3>Map legend</h3>
+        <div id="legend" class="legend-list">
+          <p class="kanji-main">Main kanji</p><p class="kanji-other">Part of main</p><p class="kanji-partof">Contains main</p>
+          <p class="kanji-radical">Radical of main</p><p class="kanji-shared-onyomi">Shared on’yomi</p>
+          <p class="kanji-ijidoukun">Shared kun’yomi and meaning</p><p class="kanji-no-dict">No dictionary entry</p>
+        </div>
+        <p class="related-links">More tools: <a href="https://thekanjimap.com/index.html" target="_blank" rel="noopener noreferrer">The Kanji Map</a> · <a href="http://suiren.io/" target="_blank" rel="noopener noreferrer">Suiren</a></p>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button></div>
+    </div></div>
+  </div>
+
+  <div id="modal-notfound" class="modal fade" role="dialog" tabindex="-1" aria-labelledby="notfound-title">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button><h2 class="modal-title" id="notfound-title">No kanji found</h2></div>
+      <div class="modal-body">The search term “<span id="notfound-string"></span>” is not in this tool’s dictionary. Try another character or choose Random.</div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button></div>
+    </div></div>
+  </div>
+
+  <div id="radical-modal" class="modal fade radical-modal" role="dialog" aria-modal="true" aria-labelledby="radical-title">
+    <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+        <span class="eyebrow">KANJI INDEX</span><h2 class="modal-title" id="radical-title">Radical browser</h2>
+        <p class="radical-modal-subtitle">Choose a Kangxi radical to see its forms and kanji grouped by Unicode Unihan radical data. Select a kanji to open its map.</p>
+      </div>
+      <div class="modal-body">
+        <div class="radical-browser">
+          <section class="radical-picker" aria-label="All radicals">
+            <label class="sr-only" for="radical-search">Filter radicals</label>
+            <input id="radical-search" class="form-control" type="search" placeholder="Find a radical…" autocomplete="off">
+            <div id="radical-list" class="radical-list" role="listbox" aria-label="214 Kangxi radicals"></div>
+          </section>
+          <section class="radical-results" aria-label="Related kanji">
+            <div class="radical-result-heading">
+              <div><span class="eyebrow" id="radical-result-count" aria-live="polite">SELECT A RADICAL</span><h3 id="radical-result-title">Related kanji</h3></div>
+              <label class="sr-only" for="radical-kanji-search">Filter related kanji</label>
+              <div class="radical-filter-controls">
+                <input id="radical-kanji-search" class="form-control" type="search" placeholder="Filter kanji…" autocomplete="off" disabled>
+                <details class="radical-filter-help">
+                  <summary aria-label="How to use the kanji filter" title="How to use the kanji filter">?</summary>
+                  <div class="radical-help-popover" role="note">
+                    <strong>How to use the kanji filter</strong>
+                    <p>Select a radical from the list on the left. Type a kanji, its Japanese reading, or an English meaning to narrow the results. Click a kanji to open its map.</p>
+                    <p class="radical-help-example">Example: <code>乱</code> or <code>disorder</code>.</p>
+                  </div>
+                </details>
+              </div>
+            </div>
+            <p id="radical-result-definition" class="radical-definition">Select a radical from the list to view matching kanji.</p>
+            <div id="radical-kanji-results" class="radical-kanji-list"></div>
+          </section>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button></div>
+    </div></div>
+  </div>
+
+  <script defer src="../jp/html/js/kjwk-logic.js"></script>
 </body>
-
-<script src="../jp/html/js/kjwk-logic.js"></script>
-
 </html>

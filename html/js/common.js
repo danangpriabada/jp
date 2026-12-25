@@ -3,22 +3,6 @@
  Makes sense only if jQuery is loaded.
 */
 
-function toggleSnackbar() {
-	let snackbar = document.getElementById("snackbar");
-	let furiganaCheckbox = document.getElementById("furigana");
-  
-	if (furiganaCheckbox.checked) {
-	  snackbar.textContent = "Romaji On";
-	} else {
-	  snackbar.textContent = "Romaji Off";
-	}
-  
-	snackbar.classList.add("show");
-	setTimeout(function() {
-	  snackbar.classList.remove("show");
-	}, 500); // Hide after
-}
-
 /*!
  * JavaScript Cookie v2.1.3
  * https://github.com/js-cookie/js-cookie

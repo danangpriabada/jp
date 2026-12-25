@@ -7,7 +7,7 @@
 	This allows for future changes and updates without losing these fixes.
 	In the HTML page, include this script after all the above scripts and definitions.
 	you can verify the kanji is jouyou or not by find the list here http://nihongo.monash.edu/jouyoukanji.html
-	if you not found the character kanji, usually the char kanji is CJK basic and compound strokes (see : kjwk-cjk-stokes.js)
+	if you do not find a character in the base dictionary, check Unihan data and local CJK stroke overrides.
 */
 
 // There was no definition for this radical
@@ -34,6 +34,6 @@ kanji_defs['㹸'] = { // https://kanji.jitenon.jp/kanjiy/20649.html
         "looks", "personal appearance", "features"
     ],
     "grade": 0, //we have no information
-    "is_jouyou": true,
-    "radical": 153
+    "is_jouyou": false,
+    "radical": 94
 };

@@ -20,7 +20,8 @@
 /*
     The Chinese, Japanese and Korean (CJK) scripts share a common background, collectively known as CJK characters.
     During the process called Han unification, the common (shared) characters were identified and named CJK Unified Ideographs.
-    As of Unicode 15.0, Unicode defines a total of 97,058 characters.
+    The current Unicode Unihan data and its version are recorded in kjwk-unihan.js.
+    This file keeps local dictionary overrides for CJK strokes and special forms.
 */
 //U+53F9
 kanji_defs['叹'] = {
@@ -460,7 +461,7 @@ kanji_defs['𠃌'] = {
 	"on_readings": [],
 	"kun_readings": [],
 	"meanings": [
-		"CCJK Unified Ideograph-200CC"
+		"CJK Unified Ideograph-200CC"
 	],
 	"is_jouyou": false
 };

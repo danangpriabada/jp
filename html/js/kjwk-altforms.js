@@ -1,4 +1,4 @@
-// Related kanji where primary key is the more usual or standard choice
+// Curated Japanese lexical relations; these are not Unicode character variants
 // This variable will be consume by function addAltForms. See : kjwk-logic.js
 // It will display in canvas as "異字 (different characters)" 
 var altforms = {

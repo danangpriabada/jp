@@ -1,11 +1,9 @@
-/*	Position in the array is Kangxi radical index (1 to 214)
-	mostly generated from source except fixups for left and right mound/city radical
-	this file also used for identify the variant radicals
-	it will display in canvas as "異字部首 (variant radicals)"
-	last verify 11 aug 2023
-	from https://en.wikipedia.org/wiki/List_of_kanji_radicals_by_stroke_count
-	from https://en.wikipedia.org/wiki/Kangxi_radical
-	from https://www.xiaoma.info/bushou.php?ext=1
+/*	Position in the array is the Kangxi radical index (1 to 214).
+	The 214 canonical indices are checked against raw/CJKRadicals-18.0.0.txt;
+	its primed radical forms are appended from generated radical_unicode_variants.
+	The Unicode Unihan kRSUnicode property supplies each kanji's radical index.
+	Listed display forms include Unicode radical glyphs and verified Japanese
+	positional/shinjitai forms used by the radical browser and kanji map.
 */
 
 var radical_list = [
@@ -102,8 +100,8 @@ var radical_list = [
 	"def": "box frame (はこがまえ hakogamae, 匚構)" 
 },
 {
-	"rad": ["亡", "匸"],
-	"def": "dead, hiding frame (かくしがまえ kakushigamae, 隠構)" 
+	"rad": ["匸"],
+	"def": "hiding enclosure (かくしがまえ kakushigamae, 隠構)"
 },
 {
 	"rad": ["十"],
@@ -570,7 +568,7 @@ var radical_list = [
 	"def": "colour, prettiness (いろ iro)" 
 },
 {
-	"rad": ["艹", "艸", "䒑", "丷"],
+	"rad": ["艹", "艸", "䒑"],
 	"def": "grass, vegetation (くさ kusa, 草)" 
 },
 {

@@ -1,6 +1,6 @@
-/*  Terms kankeiji = 関係 (Kankei) + kanji, the connection or relation among the kanji
-    this variable will be consume by function addKankeiji(). See : kjwk-logic.js
-    it will display in canvas as "関係 (relation)"
+/*  Curated visual/semantic connections that are not provided as standardized
+    character variants. Unicode variant relationships are loaded separately
+    from kjwk-unihan.js and rendered by addUnicodeVariants().
 */
 
 var kankeiji = [
@@ -19,7 +19,7 @@ var kankeiji = [
     },
 	{
 		"kanji": ["懐", "壊"],
-        "reason": "similar form but no single common component",
+		"reason": "share 十, 罒, and 衣 in the recorded component data",
     },
 	{
 		"kanji": ["勧", "潅", "権", "歓", "観"],
@@ -27,7 +27,7 @@ var kankeiji = [
     },
 	{
 		"kanji": ["隷", "款"],
-        "reason": "similar form but no single common component",
+		"reason": "share 士 and 示 in the recorded component data",
     },
 	{
 		"kanji": ["陥", "焔"], 
@@ -35,15 +35,15 @@ var kankeiji = [
     },
 	{
 		"kanji": ["刹", "殺"],  
-        "reason": "similar form but no single common component",
+		"reason": "share 木 in the recorded component data",
     },
 	{
 		"kanji": ["謡", "揺"],   
-        "reason": "similar form but no single common component",
+		"reason": "share 爫 in the recorded component data",
     },
 	{
 		"kanji": ["危", "厄"],
-        "reason": "similar form but no single common component",
+		"reason": "share 㔾 in the recorded component data",
     },
 	{
 		"kanji": ["侵", "浸", "寝", "寢", "駸"],
