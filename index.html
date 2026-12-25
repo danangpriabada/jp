@@ -2,10 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Explore kanji structure, components, and related characters.">
   <meta name="theme-color" content="#f3f6fb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Uchiwake Kanji</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="html/local-resources/images/favicon/favicon.png">
   <link rel="icon" type="image/png" href="../jp/html/local-resources/images/favicon/favicon.png">
   <link rel="stylesheet" href="../jp/html/local-resources/maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
   <link rel="stylesheet" href="../jp/html/local-resources/cdnjs.cloudflare.com/ajax/libs/vis/4.21.0/vis.min.css">
@@ -33,10 +37,13 @@
         <span class="brand-mark" aria-hidden="true">漢</span>
         <span class="brand-copy"><strong>Uchiwake</strong><small>Kanji explorer</small></span>
       </a>
+      <button id="compact-search-toggle" class="compact-search-toggle" type="button" aria-label="Open search" aria-expanded="false" title="Open search">
+        <span class="glyphicon glyphicon-search" aria-hidden="true"></span>
+      </button>
       <form class="search-form" onsubmit="lookup(); return false;" role="search">
         <label class="sr-only" for="lookup_kanji">Search kanji</label>
         <span class="search-icon glyphicon glyphicon-search" aria-hidden="true"></span>
-        <input id="lookup_kanji" type="text" onfocus="this.select();" autocomplete="off" placeholder="Kanji, reading, or meaning…" aria-label="Search by kanji, Japanese reading, romaji, or meaning" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="search-suggestions" aria-expanded="false">
+        <input id="lookup_kanji" type="text" onfocus="this.select();" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Kanji, reading, meaning…" aria-label="Search by kanji, Japanese reading, romaji, or meaning" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="search-suggestions" aria-expanded="false">
         <button class="search-submit" type="submit">Search</button>
         <button id="suggest-group" class="random-button" type="button" onclick="chooseRandom();">Random</button>
         <div id="search-suggestions" class="search-suggestions" role="listbox" aria-label="Kanji suggestions" hidden></div>
@@ -51,6 +58,8 @@
         <span class="glyphicon glyphicon-th" aria-hidden="true"></span><span>Radicals</span>
       </button>
     </header>
+
+    <div id="offline-status" class="offline-status" role="status" aria-live="polite" hidden>You’re offline. Saved kanji data is available.</div>
 
     <main class="workspace">
       <section id="left-part" class="graph-panel" aria-label="Kanji relationship graph">
@@ -73,7 +82,7 @@
             </details>
           </div>
         </div>
-        <div id="visgraph" class="maincanvas"></div>
+        <div id="visgraph" class="maincanvas" role="application" tabindex="0" aria-label="Interactive kanji map. Drag to pan, pinch or use plus and minus to zoom."></div>
         <button class="map-export map-export-floating" type="button" onclick="exportGraphPng()" aria-label="Export kanji map as PNG" title="Export kanji map as PNG">
           <span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span><span>PNG</span>
         </button>
@@ -106,18 +115,21 @@
           </div>
         </details>
         <div id="right-part-bottom" class="info-section">
-          <table class="info-table">
-            <tbody>
-              <tr><th scope="row">On’yomi</th><td id="onyomi"></td></tr>
-              <tr><th scope="row">Kun’yomi</th><td id="kunyomi"></td></tr>
-              <tr><th scope="row">Radical</th><td id="radical"></td></tr>
-              <tr><th scope="row">Stroke count</th><td id="stroke-count"></td></tr>
-              <tr><th scope="row">Jōyō</th><td id="isjouyou"></td></tr>
-              <tr><th scope="row">Meaning</th><td id="meanings"></td></tr>
-              <tr><th scope="row">Relation</th><td id="relation"></td></tr>
-              <tr><th scope="row">Looked up</th><td id="looked_up"></td></tr>
-            </tbody>
-          </table>
+          <dl class="info-table">
+            <div><dt>On’yomi</dt><dd id="onyomi"></dd></div>
+            <div><dt>Kun’yomi</dt><dd id="kunyomi"></dd></div>
+            <div><dt>Meaning</dt><dd id="meanings"></dd></div>
+          </dl>
+          <details id="more-kanji-info" class="more-info-section">
+            <summary>More kanji details</summary>
+            <dl class="info-table">
+              <div><dt>Radical</dt><dd id="radical"></dd></div>
+              <div><dt>Stroke count</dt><dd id="stroke-count"></dd></div>
+              <div><dt>Jōyō</dt><dd id="isjouyou"></dd></div>
+              <div><dt>Relation</dt><dd id="relation"></dd></div>
+              <div><dt>Looked up</dt><dd id="looked_up"></dd></div>
+            </dl>
+          </details>
         </div>
         <details class="source-section">
           <summary class="section-label">Data sources</summary>
@@ -145,7 +157,8 @@
     <div class="modal-dialog" role="document"><div class="modal-content">
       <div class="modal-header"><button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button><h2 class="modal-title" id="help-title">About Uchiwake Kanji</h2></div>
       <div class="modal-body">
-        <p><strong>Click</strong> a kanji to see dictionary information. <strong>Double-click</strong> to make it the focus of the map.</p>
+        <p><strong>Click or tap</strong> a kanji to see dictionary information. <strong>Double-click or double-tap</strong> to make it the focus of the map.</p>
+        <p>On touch screens, drag the map to pan and pinch to zoom. On desktop, focus the map and use the arrow keys to pan; use the plus and minus buttons to zoom.</p>
         <p>This tool explores visual associations between kanji, including shared readings, related meanings, and variant radical forms.</p>
         <p>Unicode variant links include Japanese new/old forms, traditional and simplified forms, semantic variants, and Unicode variant forms.</p>
         <p>Radical assignments use Unicode Unihan <code>kRSUnicode</code>. Purple component links show recorded decomposition; green nodes show forms of the main kanji’s radical.</p>

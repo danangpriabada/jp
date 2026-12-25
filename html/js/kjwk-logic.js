@@ -160,8 +160,10 @@ Object.keys(altforms).forEach(function(main) {
 
 $(document).ready(function() {
 	getKanjiSearchIndex();
+	setupCompactHeader();
 	setupTheme();
 	setupCompactPanels();
+	setupOfflineSupport();
 	setupKanjiSuggestions();
 	setupRadicalBrowser();
 	$('#lookup_kanji').keydown(function(event) {
@@ -177,6 +179,7 @@ $(document).ready(function() {
 		}
 	});
 	$('html').keydown(function(event) {
+		if (event.target && event.target.closest && event.target.closest('#visgraph, input, textarea, select, [contenteditable="true"]')) return;
 	// Right arrow
 	if (event.keyCode == 37) {
 		browsedKanjiIndex--;
@@ -231,8 +234,71 @@ function setupTheme() {
 
 function setupCompactPanels() {
 	let dictionarySection = document.getElementById('dictionary-section');
-	if (!dictionarySection || !window.matchMedia) return;
-	dictionarySection.open = !window.matchMedia('(max-width: 880px)').matches;
+	let moreInfo = document.getElementById('more-kanji-info');
+	if (!window.matchMedia) return;
+	let isCompact = window.matchMedia('(max-width: 880px)').matches;
+	if (dictionarySection) dictionarySection.open = !isCompact;
+	if (moreInfo) moreInfo.open = !isCompact;
+}
+
+function setupCompactHeader() {
+	let header = document.querySelector('.app-header');
+	let toggle = document.getElementById('compact-search-toggle');
+	let input = document.getElementById('lookup_kanji');
+	if (!header || !toggle || !window.matchMedia) return;
+	let compactViewport = window.matchMedia('(max-width: 880px)');
+	function syncHeader() {
+		let compact = compactViewport.matches && (window.scrollY || document.documentElement.scrollTop) > 84;
+		header.classList.toggle('is-compact', compact);
+		if (!compact) header.classList.remove('search-open');
+		toggle.setAttribute('aria-expanded', header.classList.contains('search-open') ? 'true' : 'false');
+	}
+	toggle.addEventListener('click', function() {
+		let open = !header.classList.contains('search-open');
+		header.classList.toggle('search-open', open);
+		toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+		if (open && input) {
+			try { input.focus({ preventScroll: true }); } catch (error) { input.focus(); }
+		}
+	});
+	if (input) input.addEventListener('keydown', function(event) {
+		if (event.key === 'Escape' && header.classList.contains('search-open')) {
+			header.classList.remove('search-open');
+			toggle.setAttribute('aria-expanded', 'false');
+			toggle.focus();
+		}
+	});
+	let form = header.querySelector('.search-form');
+	if (form) form.addEventListener('submit', function() {
+		header.classList.remove('search-open');
+		toggle.setAttribute('aria-expanded', 'false');
+	});
+	document.addEventListener('click', function(event) {
+		if (header.classList.contains('search-open') && !header.contains(event.target)) {
+			header.classList.remove('search-open');
+			toggle.setAttribute('aria-expanded', 'false');
+		}
+	});
+	window.addEventListener('scroll', syncHeader, { passive: true });
+	window.addEventListener('resize', syncHeader, { passive: true });
+	syncHeader();
+}
+
+function setupOfflineSupport() {
+	let status = document.getElementById('offline-status');
+	function updateStatus() {
+		if (status) status.hidden = navigator.onLine !== false;
+	}
+	window.addEventListener('online', updateStatus);
+	window.addEventListener('offline', updateStatus);
+	updateStatus();
+	let logicScript = document.querySelector('script[src*="kjwk-logic.js"]');
+	let scriptUrl = logicScriptUrl || (logicScript && logicScript.src);
+	if (!('serviceWorker' in navigator) || !scriptUrl || !/^https?:$/.test(window.location.protocol)) return;
+	let appRoot = new URL('../../', scriptUrl);
+	navigator.serviceWorker.register(new URL('sw.js', appRoot), { scope: appRoot.pathname }).catch(function() {
+		// The site remains fully usable online if service workers are unavailable.
+	});
 }
 
 function toggleTheme() {
@@ -458,6 +524,11 @@ function setupKanjiSuggestions() {
 	function chooseSuggestion(kanji) {
 		input.value = kanji;
 		closeSuggestions();
+		let header = document.querySelector('.app-header');
+		let searchToggle = document.getElementById('compact-search-toggle');
+		if (header) header.classList.remove('search-open');
+		if (searchToggle) searchToggle.setAttribute('aria-expanded', 'false');
+		input.blur();
 		lookupOne(kanji);
 	}
 
@@ -1192,7 +1263,8 @@ function show_error() {
 		edges: new vis.DataSet([])
 	};
 	let options = {
-		nodes: { shadow:true, font: { face: KANJI_FONT_FAMILY } }, edges: { shadow: true }
+		nodes: { shadow:true, font: { face: KANJI_FONT_FAMILY } }, edges: { shadow: true },
+		interaction: { dragNodes: true, dragView: true, zoomView: true, keyboard: { enabled: true, bindToWindow: false } }
 	};
 	if (activeNetwork) activeNetwork.destroy();
 	activeNodeData = null;
@@ -1230,7 +1302,8 @@ function reset_graph(kanji, preserveHistory) {
 	activeEdgeData = new vis.DataSet(edges);
 	let data = { nodes: activeNodeData, edges: activeEdgeData };
 	let options = {
-		nodes: { shadow:true, font: { face: KANJI_FONT_FAMILY } }, edges: { shadow: true }
+		nodes: { shadow:true, font: { face: KANJI_FONT_FAMILY } }, edges: { shadow: true },
+		interaction: { dragNodes: true, dragView: true, zoomView: true, keyboard: { enabled: true, bindToWindow: false } }
 	};
 	if (activeNetwork) {
 		activeNetwork.setData(data);
