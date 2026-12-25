@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $archivePath = Join-Path $PSScriptRoot 'Unihan-UCD-latest.zip'
 $outputPath = Join-Path $projectRoot 'html\js\kjwk-unihan.js'
+$variantOutputPath = Join-Path $projectRoot 'html\js\kjwk-unihan-variants.js'
 $records = @{}
 $variantRecords = @{}
 $officialRadicalVariants = @{}
@@ -116,6 +117,8 @@ foreach ($id in ($officialRadicalVariants.Keys | Sort-Object)) {
 	$radicalVariantData[[string]$id] = @($officialRadicalVariants[$id].Keys | Sort-Object)
 }
 $radicalVariantJson = ConvertTo-Json -InputObject $radicalVariantData -Depth 4 -Compress
-$header = "// Generated from Unicode 18.0.0 Unihan and CJKRadicals data; see raw/build-unihan.ps1.`r`nvar kanji_unihan = $json;`r`nvar kanji_unihan_variants = $variantJson;`r`nvar radical_unicode_variants = $radicalVariantJson;`r`n"
+$header = "// Generated from Unicode 18.0.0 Unihan and CJKRadicals data; see raw/build-unihan.ps1.`r`nvar kanji_unihan = $json;`r`nvar radical_unicode_variants = $radicalVariantJson;`r`n"
+$variantHeader = "// Generated from Unicode 18.0.0 Unihan variant data; see raw/build-unihan.ps1.`r`nvar kanji_unihan_variants = $variantJson;`r`n"
 [System.IO.File]::WriteAllText($outputPath, $header, [System.Text.UTF8Encoding]::new($false))
-Write-Output "Generated $($data.Count) Unicode records, $($variantRecords.Count) variant entries, and $($officialRadicalVariants.Count) official radical variant groups ($([math]::Round(([System.Text.Encoding]::UTF8.GetByteCount($header) / 1MB), 2)) MB)."
+[System.IO.File]::WriteAllText($variantOutputPath, $variantHeader, [System.Text.UTF8Encoding]::new($false))
+Write-Output "Generated $($data.Count) Unicode records, $($variantRecords.Count) variant entries, and $($officialRadicalVariants.Count) official radical variant groups ($([math]::Round(([System.Text.Encoding]::UTF8.GetByteCount($header) / 1MB), 2)) MB core; $([math]::Round(([System.Text.Encoding]::UTF8.GetByteCount($variantHeader) / 1MB), 2)) MB deferred variants)."

@@ -125,8 +125,41 @@ function mergeUnihanDefinitions() {
 mergeUnihanDefinitions();
 var browsedKanjiIndex = 0;
 var browseKeys = Object.keys(kanji_parts).sort();
+// Reverse composition lookup avoids scanning every kanji on each map redraw.
+var kanjiParentsByPart = new Map();
+Object.keys(kanji_parts).forEach(function(parent) {
+	(kanji_parts[parent] || []).forEach(function(part) {
+		if (!kanjiParentsByPart.has(part)) kanjiParentsByPart.set(part, []);
+		kanjiParentsByPart.get(part).push(parent);
+	});
+});
+function indexGroupsByKanji(groups) {
+	let index = new Map();
+	(groups || []).forEach(function(group) {
+		(group.kanji || []).forEach(function(kanji) {
+			if (!index.has(kanji)) index.set(kanji, []);
+			index.get(kanji).push(group);
+		});
+	});
+	return index;
+}
+var ijidoukunByKanji = indexGroupsByKanji(ijidoukun);
+var kankeijiByKanji = indexGroupsByKanji(kankeiji);
+var altFormsByKanji = new Map();
+function indexAltForm(kanji, related, reason) {
+	if (!altFormsByKanji.has(kanji)) altFormsByKanji.set(kanji, []);
+	altFormsByKanji.get(kanji).push({ kanji: related, reason: reason });
+}
+Object.keys(altforms).forEach(function(main) {
+	Object.keys(altforms[main]).forEach(function(alt) {
+		let reason = altforms[main][alt].reason;
+		indexAltForm(main, alt, reason);
+		indexAltForm(alt, main, reason);
+	});
+});
 
 $(document).ready(function() {
+	getKanjiSearchIndex();
 	setupTheme();
 	setupCompactPanels();
 	setupKanjiSuggestions();
@@ -257,6 +290,9 @@ var container = document.getElementById('visgraph');
 var activeNetwork = null;
 var activeNodeData = null;
 var activeEdgeData = null;
+var activeGraphKanji = null;
+var unicodeVariantsLoadPromise = null;
+var logicScriptUrl = document.currentScript ? document.currentScript.src : '';
 var graphFilterState = { structure: true, shared: true, related: true, radical: true, variant: true };
 var mostRecentlyUsed = {};
 var recentKanjiInitialized = false;
@@ -297,7 +333,7 @@ function exportGraphPng() {
 	link.remove();
 }
 
-function applyGraphFilters() {
+function applyGraphFilters(skipFit) {
 	if (!activeNetwork || !activeNodeData || !activeEdgeData) return;
 	document.querySelectorAll('[data-map-filter]').forEach(function(input) {
 		graphFilterState[input.dataset.mapFilter] = input.checked;
@@ -315,31 +351,58 @@ function applyGraphFilters() {
 	activeNodeData.update(activeNodeData.get().map(function(node) {
 		return { id: node.id, hidden: node.id !== 1 && !visibleNodeIds.has(node.id) };
 	}));
-	fitGraph();
+	if (!skipFit) fitGraph();
 }
 
 var kanjiSearchIndex = null;
 var kanjiSearchBuckets = null;
 
-function getKanjiSearchIndex() {
-	if (kanjiSearchIndex) return kanjiSearchIndex;
-	kanjiSearchIndex = Object.keys(kanji_defs).map(function(kanji) {
+// Override the eager builder above with an idle-time chunked builder. Search
+// suggestions become available progressively without blocking first paint.
+var kanjiSearchBuildKeys = null;
+var kanjiSearchBuildCursor = 0;
+var kanjiSearchBuildScheduled = false;
+function buildKanjiSearchIndexChunk(deadline) {
+	kanjiSearchBuildScheduled = false;
+	if (!kanjiSearchIndex || !kanjiSearchBuildKeys) return;
+	let processed = 0;
+	while (kanjiSearchBuildCursor < kanjiSearchBuildKeys.length && processed < 700 && (!deadline || deadline.timeRemaining() > 2 || processed < 80)) {
+		let kanji = kanjiSearchBuildKeys[kanjiSearchBuildCursor++];
 		let entry = kanji_defs[kanji];
 		let readings = (entry.on_readings || []).concat(entry.kun_readings || [], entry.on_romaji || [], entry.kun_romaji || []);
-		let meanings = entry.meanings || [];
-		return { kanji: kanji, entry: entry, fields: readings.concat(meanings).map(function(value) { return String(value).toLocaleLowerCase(); }) };
-	});
-	kanjiSearchBuckets = new Map();
-	kanjiSearchIndex.forEach(function(item) {
-		let initials = new Set([Array.from(item.kanji.toLocaleLowerCase())[0]]);
-		item.fields.forEach(function(field) {
+		let fields = readings.concat(entry.meanings || []).map(function(value) { return String(value).toLocaleLowerCase(); });
+		let item = { kanji: kanji, entry: entry, fields: fields };
+		kanjiSearchIndex.push(item);
+		let initials = new Set([Array.from(kanji.toLocaleLowerCase())[0]]);
+		fields.forEach(function(field) {
 			(field.match(/[\p{L}\p{N}]+/gu) || []).forEach(function(token) { initials.add(Array.from(token)[0]); });
 		});
 		initials.forEach(function(initial) {
 			if (!kanjiSearchBuckets.has(initial)) kanjiSearchBuckets.set(initial, []);
 			kanjiSearchBuckets.get(initial).push(item);
 		});
-	});
+		processed++;
+	}
+	if (kanjiSearchBuildCursor < kanjiSearchBuildKeys.length) scheduleKanjiSearchIndexChunk();
+	else {
+		kanjiSearchBuildKeys = null;
+		let input = document.getElementById('lookup_kanji');
+		if (input && input.value.trim()) input.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+}
+function scheduleKanjiSearchIndexChunk() {
+	if (kanjiSearchBuildScheduled || !kanjiSearchBuildKeys) return;
+	kanjiSearchBuildScheduled = true;
+	if (window.requestIdleCallback) window.requestIdleCallback(buildKanjiSearchIndexChunk, { timeout: 500 });
+	else window.setTimeout(function() { buildKanjiSearchIndexChunk(null); }, 0);
+}
+function getKanjiSearchIndex() {
+	if (!kanjiSearchIndex) {
+		kanjiSearchIndex = [];
+		kanjiSearchBuckets = new Map();
+		kanjiSearchBuildKeys = Object.keys(kanji_defs);
+		scheduleKanjiSearchIndexChunk();
+	}
 	return kanjiSearchIndex;
 }
 
@@ -770,7 +833,11 @@ function addParentNodes(kanji) {
 	if (radicalInfo && radicalInfo.definition.rad.includes(kanji)) {
 		radicalInfo.definition.rad.forEach(function(form) { matchingForms.add(form); });
 	}
-	for (let parent of Object.keys(kanji_parts)) {
+	let candidates = new Set();
+	matchingForms.forEach(function(form) {
+		(kanjiParentsByPart.get(form) || []).forEach(function(parent) { candidates.add(parent); });
+	});
+	for (let parent of candidates) {
 		let matchedForm = kanji_parts[parent].find(function(part) { return matchingForms.has(part); });
 		if (matchedForm) {
 			let parentId = getNewNodeId();
@@ -800,15 +867,9 @@ function addParentNodes(kanji) {
 // We know the ID is 1; call this only for main kanji
 function addIjidoukun(mainKanji) {
 	let sisters = new Set();
-	for (let group of ijidoukun) {
-		if (group.kanji.includes(mainKanji)) {
-			let exceptMain = group.kanji.filter(function(x) { return x !== mainKanji; });
-			// skip kanji that are already on graph for other reasons
-			for (let sister of exceptMain) {
-				if (!isRelation(sister)) {
-					sisters.add(sister);
-				}
-			}
+	for (let group of (ijidoukunByKanji.get(mainKanji) || [])) {
+		for (let sister of group.kanji) {
+			if (sister !== mainKanji && !isRelation(sister)) sisters.add(sister);
 		}
 	}
 	// now we have all our sisters
@@ -835,15 +896,11 @@ function addIjidoukun(mainKanji) {
 // Omit parents and children (i.e. kanji already in graph)
 function addKankeiji(mainKanji) {
 	let sisters = new Set();
-	for (let group of kankeiji) {
-		if (group.kanji.includes(mainKanji)) {
-			let exceptMain = group.kanji.filter(function(x) { return x !== mainKanji; });
-			for (let sister of exceptMain) {
-				// Skip kanji that are already on graph for other reasons
-				if (!isRelation(sister)) {
-					sisters.add(sister);
-					addRelation(sister, group.reason);
-				}
+	for (let group of (kankeijiByKanji.get(mainKanji) || [])) {
+		for (let sister of group.kanji) {
+			if (sister !== mainKanji && !isRelation(sister)) {
+				sisters.add(sister);
+				addRelation(sister, group.reason);
 			}
 		}
 	}
@@ -871,24 +928,10 @@ function addKankeiji(mainKanji) {
 // But there's a normal to unusual/alternate form relation
 function addAltForms(mainKanji) {
 	let sisters = new Set();
-	// main -> alt
-	if (mainKanji in altforms) {
-		for (let sister of Object.keys(altforms[mainKanji])) {
-			if (!isRelation(sister)) {
-				sisters.add(sister);
-				addRelation(sister, altforms[mainKanji][sister]['reason']);
-			}
-		}
-	}
-	// alt -> main
-	for (let main of Object.keys(altforms)) {
-		for (let alt of Object.keys(altforms[main])) {
-			if (alt == mainKanji) {
-				if (!isRelation(main)) {
-					sisters.add(main);
-					addRelation(main, altforms[main][alt]['reason']);
-				}
-			}
+	for (let relation of (altFormsByKanji.get(mainKanji) || [])) {
+		if (!isRelation(relation.kanji)) {
+			sisters.add(relation.kanji);
+			addRelation(relation.kanji, relation.reason);
 		}
 	}
 	// now we have all our sisters
@@ -912,7 +955,13 @@ function addAltForms(mainKanji) {
 }
 
 function addUnicodeVariants(mainKanji) {
-	if (typeof kanji_unihan_variants === 'undefined' || !kanji_unihan_variants[mainKanji]) return;
+	if (typeof kanji_unihan_variants === 'undefined') {
+		loadUnicodeVariants().then(function() {
+			if (activeGraphKanji) reset_graph(activeGraphKanji, true);
+		}).catch(function() { /* Core map and lookup still work without variant data. */ });
+		return;
+	}
+	if (!kanji_unihan_variants[mainKanji]) return;
 	let typeLabels = {
 		japanese: 'Japanese new/old character variant',
 		'traditional-simplified': 'traditional/simplified variant',
@@ -935,6 +984,21 @@ function addUnicodeVariants(mainKanji) {
 		addRelation(sister, reason);
 		shown++;
 	}
+}
+
+function loadUnicodeVariants() {
+	if (typeof kanji_unihan_variants !== 'undefined') return Promise.resolve();
+	if (unicodeVariantsLoadPromise) return unicodeVariantsLoadPromise;
+	unicodeVariantsLoadPromise = new Promise(function(resolve, reject) {
+		let script = document.createElement('script');
+		let source = logicScriptUrl ? new URL('kjwk-unihan-variants.js', logicScriptUrl).href : 'html/js/kjwk-unihan-variants.js';
+		script.src = source;
+		script.async = true;
+		script.onload = resolve;
+		script.onerror = function() { unicodeVariantsLoadPromise = null; reject(new Error('Unable to load Unicode variant data')); };
+		document.head.appendChild(script);
+	});
+	return unicodeVariantsLoadPromise;
 }
 
 // For figuring out on readings in common
@@ -1142,7 +1206,7 @@ function show_error() {
   if the browser "can't even", now's the time to intercept that and
   show an error message
 */
-function reset_graph(kanji) {
+function reset_graph(kanji, preserveHistory) {
 	try { 
 		eval('var a=[1,2]; for (m of a) { m = m }'); 
 	} 
@@ -1150,6 +1214,7 @@ function reset_graph(kanji) {
 		show_error();
 		return;
 	}
+	activeGraphKanji = kanji;
 	nodes = [];
 	edges = [];
 	globalId = 0; // was 1
@@ -1167,9 +1232,13 @@ function reset_graph(kanji) {
 	let options = {
 		nodes: { shadow:true, font: { face: KANJI_FONT_FAMILY } }, edges: { shadow: true }
 	};
-	if (activeNetwork) activeNetwork.destroy();
-	activeNetwork = new vis.Network(container, data, options);
-	applyGraphFilters();
+	if (activeNetwork) {
+		activeNetwork.setData(data);
+	} else {
+		activeNetwork = new vis.Network(container, data, options);
+		bindGraphNetworkEvents(activeNetwork);
+	}
+	applyGraphFilters(true);
 	let network = activeNetwork;
 	let oldMapStatus = container.querySelector('.map-empty-state');
 	if (oldMapStatus) oldMapStatus.remove();
@@ -1183,42 +1252,35 @@ function reset_graph(kanji) {
 	update_details(kanji);
 	update_mru(kanji);
 
-	network.on("click", function (params) {
-		let nodeId = params.nodes[0];
-		// handle case of a click not on any node
-		if (! nodes[nodeId-1]) {
-			return;
-		}
-		var kanji = nodes[nodeId-1].label;
-		update_details(kanji);
-	});
-
-	// network.on("dragEnd" is problematic: won't release mouse focus
-
-	network.on("doubleClick", function (params) {
-		let nodeId = params.nodes[0];
-		let kanji = nodes[nodeId-1].label;
-		reset_graph(kanji);
-	});
-
 	network.selectNodes([1]);
 	// Keep the complete map visible inside the responsive, height-limited canvas.
-	network.fit({ animation: false });
-	network.on("stabilizationIterationsDone", function () {
-		network.fit({ animation: false });
-	});
-	network.on("resize", function () {
-		network.fit({ animation: false });
-	});
+	if (!preserveHistory) network.fit({ animation: false });
 	document.title = "Uchiwake Kanji : " + kanji;
 	// Push state only if we are not here due to a popped state
-	if (poppedState) {
+	if (preserveHistory) {
+		// Async data completion redraws the current map without adding history.
+	} else if (poppedState) {
 		poppedState = false;
 	}
 	else {
 		let state = {'k': kanji};
 		window.history.pushState(state, null, '/jp/?k=' + kanji); //base URL
 	}
+}
+
+function bindGraphNetworkEvents(network) {
+	network.on('click', function(params) {
+		let nodeId = params.nodes[0];
+		if (!nodes[nodeId - 1]) return;
+		update_details(nodes[nodeId - 1].label);
+	});
+	network.on('doubleClick', function(params) {
+		let nodeId = params.nodes[0];
+		if (!nodes[nodeId - 1]) return;
+		reset_graph(nodes[nodeId - 1].label);
+	});
+	network.on('stabilizationIterationsDone', function() { network.fit({ animation: false }); });
+	network.on('resize', function() { network.fit({ animation: false }); });
 }
 
 // Look for an interesting random kanji
