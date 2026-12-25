@@ -74,6 +74,9 @@
           </div>
         </div>
         <div id="visgraph" class="maincanvas"></div>
+        <button class="map-export map-export-floating" type="button" onclick="exportGraphPng()" aria-label="Export kanji map as PNG" title="Export kanji map as PNG">
+          <span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span><span>PNG</span>
+        </button>
         <div class="map-legend" aria-label="Kanji map color legend">
           <span class="legend-key"><i class="legend-dot legend-main"></i>Main or component</span>
           <span class="legend-key"><i class="legend-dot legend-parent"></i>Contains main</span>
@@ -93,15 +96,15 @@
           </label>
         </div>
         <div class="kanji-hero"><h3 id="kanji777" aria-live="polite"></h3></div>
-        <div id="link-refereces" class="dictionary-links">
-          <span class="section-label">Open dictionary</span>
+        <details id="dictionary-section" class="dictionary-links" open>
+          <summary class="section-label">Open dictionary</summary>
           <div class="link-list">
             <a id="jisho-link" target="_blank" rel="noopener noreferrer" href="#">Jisho <span aria-hidden="true">↗</span></a>
             <a id="jitenon-link" target="_blank" rel="noopener noreferrer" href="#">Jitenon <span aria-hidden="true">↗</span></a>
             <a id="wiktionary-link" target="_blank" rel="noopener noreferrer" href="#">Wiktionary <span aria-hidden="true">↗</span></a>
             <a id="niaia-link" target="_blank" rel="noopener noreferrer" href="#">Niaia <span aria-hidden="true">↗</span></a>
           </div>
-        </div>
+        </details>
         <div id="right-part-bottom" class="info-section">
           <table class="info-table">
             <tbody>
@@ -147,14 +150,6 @@
         <p>Unicode variant links include Japanese new/old forms, traditional and simplified forms, semantic variants, and Unicode variant forms.</p>
         <p>Radical assignments use Unicode Unihan <code>kRSUnicode</code>. Purple component links show recorded decomposition; green nodes show forms of the main kanji’s radical.</p>
         <p>Unicode 18.0 Unihan data adds broad CJK coverage for readings, meanings, radicals, and stroke counts. A visual map appears when component data is available.</p>
-        <p class="related-links">Reference data: <a href="https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip" target="_blank" rel="noopener noreferrer">Unicode Unihan 18.0</a>.</p>
-        <h3>Map legend</h3>
-        <div id="legend" class="legend-list">
-          <p class="kanji-main">Main kanji</p><p class="kanji-other">Part of main</p><p class="kanji-partof">Contains main</p>
-          <p class="kanji-radical">Radical of main</p><p class="kanji-shared-onyomi">Shared on’yomi</p>
-          <p class="kanji-ijidoukun">Shared kun’yomi and meaning</p><p class="kanji-no-dict">No dictionary entry</p>
-        </div>
-        <p class="related-links">More tools: <a href="https://thekanjimap.com/index.html" target="_blank" rel="noopener noreferrer">The Kanji Map</a> · <a href="http://suiren.io/" target="_blank" rel="noopener noreferrer">Suiren</a></p>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Close</button></div>
     </div></div>

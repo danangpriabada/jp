@@ -128,6 +128,7 @@ var browseKeys = Object.keys(kanji_parts).sort();
 
 $(document).ready(function() {
 	setupTheme();
+	setupCompactPanels();
 	setupKanjiSuggestions();
 	setupRadicalBrowser();
 	$('#lookup_kanji').keydown(function(event) {
@@ -195,6 +196,12 @@ function setupTheme() {
 	applyTheme(savedTheme || 'light', false);
 }
 
+function setupCompactPanels() {
+	let dictionarySection = document.getElementById('dictionary-section');
+	if (!dictionarySection || !window.matchMedia) return;
+	dictionarySection.open = !window.matchMedia('(max-width: 880px)').matches;
+}
+
 function toggleTheme() {
 	let currentTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 	applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
@@ -252,6 +259,7 @@ var activeNodeData = null;
 var activeEdgeData = null;
 var graphFilterState = { structure: true, shared: true, related: true, radical: true, variant: true };
 var mostRecentlyUsed = {};
+var recentKanjiInitialized = false;
 var romajiModeInitialized = false;
 
 function fitGraph() {
@@ -267,6 +275,26 @@ function zoomGraph(factor) {
 		scale: nextScale,
 		animation: { duration: 140, easingFunction: 'easeInOutQuad' }
 	});
+}
+
+function exportGraphPng() {
+	let sourceCanvas = container && container.querySelector('canvas');
+	if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return;
+	let exportCanvas = document.createElement('canvas');
+	exportCanvas.width = sourceCanvas.width;
+	exportCanvas.height = sourceCanvas.height;
+	let context = exportCanvas.getContext('2d');
+	let dark = document.documentElement.dataset.theme === 'dark';
+	context.fillStyle = dark ? '#111722' : '#ffffff';
+	context.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+	context.drawImage(sourceCanvas, 0, 0);
+	let link = document.createElement('a');
+	let mainKanji = nodes[0] && nodes[0].label ? nodes[0].label : 'map';
+	link.download = 'uchiwake-' + mainKanji + '.png';
+	link.href = exportCanvas.toDataURL('image/png');
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
 }
 
 function applyGraphFilters() {
@@ -1029,30 +1057,60 @@ function update_details(kanji) {
 }
 
 // Keep most recently used list of kanji, newest first
-function update_mru(kanji) {
-	// first, remove any existing
-	$('#recent a').remove();
-	// update with recently focused
-	let unixTime = new Date().getTime();
-	mostRecentlyUsed[kanji] = unixTime;
-	keysSorted = Object.keys(mostRecentlyUsed).sort(
-		function(a,b){
-			return mostRecentlyUsed[b] - mostRecentlyUsed[a];
+function setupRecentKanji() {
+	if (recentKanjiInitialized) return;
+	recentKanjiInitialized = true;
+	try {
+		let saved = JSON.parse(localStorage.getItem('uchiwake-recent-kanji') || '{}');
+		if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+			Object.keys(saved).forEach(function(kanji) {
+				let timestamp = Number(saved[kanji]);
+				if (kanji in kanji_defs && Number.isFinite(timestamp)) mostRecentlyUsed[kanji] = timestamp;
+			});
 		}
-	);
-	for (let key of keysSorted) {
-		$('<a>',{
-			text: key,
-			title: 'Look up ' + key,
-			href: '#',
-			click: function(){ reset_graph(this.text); return false; }
-		}).appendTo('#recent');
-	}
+	} catch (error) { mostRecentlyUsed = {}; }
+	pruneRecentKanji();
+	renderRecentKanji();
+}
+
+function pruneRecentKanji() {
+	let keys = Object.keys(mostRecentlyUsed).sort(function(a, b) { return mostRecentlyUsed[b] - mostRecentlyUsed[a]; }).slice(0, 100);
+	let recent = {};
+	keys.forEach(function(kanji) { recent[kanji] = mostRecentlyUsed[kanji]; });
+	mostRecentlyUsed = recent;
+}
+
+function renderRecentKanji() {
+	let list = document.getElementById('recent');
+	if (!list) return;
+	list.replaceChildren();
+	Object.keys(mostRecentlyUsed).sort(function(a, b) { return mostRecentlyUsed[b] - mostRecentlyUsed[a]; }).forEach(function(kanji) {
+		let link = document.createElement('a');
+		link.textContent = kanji;
+		link.title = 'Look up ' + kanji;
+		link.href = '#';
+		link.addEventListener('click', function(event) { event.preventDefault(); reset_graph(kanji); });
+		list.appendChild(link);
+	});
+}
+
+function persistRecentKanji() {
+	try { localStorage.setItem('uchiwake-recent-kanji', JSON.stringify(mostRecentlyUsed)); } catch (error) { /* Recent list remains available for this page view. */ }
+}
+
+function update_mru(kanji) {
+	setupRecentKanji();
+	mostRecentlyUsed[kanji] = Date.now();
+	pruneRecentKanji();
+	persistRecentKanji();
+	renderRecentKanji();
 }
 
 function clearRecentKanji() {
+	setupRecentKanji();
 	mostRecentlyUsed = {};
-	$('#recent').empty();
+	persistRecentKanji();
+	renderRecentKanji();
 }
 
 // This function wil pop up, when app is no supported by browser

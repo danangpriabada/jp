@@ -1,6 +1,6 @@
 # Kanji-Uchiwake
 
-![alt text](https://github.com/uchiwakekanji/jp/blob/main/html/local-resources/images/capture-app.jpeg?raw=true)
+![alt text](https://github.com/uchiwakekanji/jp/blob/main/html/local-resources/images/capture-app.png?raw=true)
 
 This Javascript app displays a kanji character's "breakdown view" -- all components subdivided -- with associations to related kanji sharing those components.
 
